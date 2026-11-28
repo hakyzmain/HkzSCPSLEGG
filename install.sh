@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.2"
+HKZ_EGG_VERSION="1.1.3"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -35,7 +35,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.2                 ║
+  ║              HkzSCPSLEGG  v1.1.3                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -50,23 +50,36 @@ hkz_steamcmd_install() {
   hkz_step "Installing SteamCMD"
   cd /tmp
   mkdir -p /mnt/server/steamcmd
+  rm -f steamcmd.tar.gz
 
+  hkz_msg "Downloading SteamCMD (GitHub mirror)..."
   if ! hkz_curl -o steamcmd.tar.gz https://github.com/hakyzmain/steamcmd/releases/download/v1/steamcmd_linux.tar.gz; then
-    hkz_msg "Mirror failed, using Valve CDN"
+    hkz_msg "Mirror failed, downloading from Valve CDN..."
     hkz_curl -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
   fi
 
-  tar -xzf steamcmd.tar.gz -C /mnt/server/steamcmd
-  cd /mnt/server/steamcmd
+  if [ ! -s steamcmd.tar.gz ]; then
+    hkz_err "steamcmd.tar.gz empty or missing"
+    exit 1
+  fi
+  hkz_msg "Downloaded steamcmd.tar.gz ($(wc -c < steamcmd.tar.gz) bytes)"
 
-  chown -R root:root /mnt/server
+  hkz_msg "Extracting SteamCMD..."
+  tar -xzf steamcmd.tar.gz -C /mnt/server/steamcmd
+  rm -f steamcmd.tar.gz
+  cd /mnt/server/steamcmd
+  [ -x ./steamcmd.sh ] || { hkz_err "steamcmd.sh missing after extract"; exit 1; }
+
+  chown -R root:root /mnt/server 2>/dev/null || true
   export HOME=/mnt/server
 
+  hkz_step "SteamCMD app_update ${SRCDS_APPID} (this takes a while)"
   if [ "${BETA_TAG:-none}" = "none" ]; then
     ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" validate +quit
   else
     ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" -beta "${BETA_TAG}" validate +quit
   fi
+  hkz_msg "SteamCMD finished"
 }
 
 hkz_write_start_sh() {
