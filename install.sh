@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.3"
+HKZ_EGG_VERSION="1.1.4"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -14,20 +14,10 @@ hkz_curl() {
 }
 
 hkz_fix_dns() {
-  hkz_step "Fixing container DNS"
-  cat >/etc/resolv.conf <<'EOF'
-nameserver 1.1.1.1
-nameserver 8.8.8.8
-nameserver 9.9.9.9
-options timeout:2 attempts:3
-EOF
-  if getent hosts github.com >/dev/null 2>&1; then
-    hkz_msg "DNS check: github.com OK"
-  elif curl -fsS --connect-timeout 10 -o /dev/null -w '' https://github.com 2>/dev/null; then
-    hkz_msg "DNS check: github.com OK (curl)"
-  else
-    hkz_err "DNS still broken after rewrite — host/Wings network issue"
-  fi
+  printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 9.9.9.9\noptions timeout:2 attempts:3\n' >/etc/resolv.conf
+  getent hosts github.com >/dev/null 2>&1 \
+    || curl -fsS --connect-timeout 10 -o /dev/null https://github.com \
+    || { hkz_err "DNS broken"; exit 1; }
 }
 
 hkz_banner() {
@@ -35,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.3                 ║
+  ║              HkzSCPSLEGG  v1.1.4                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -52,66 +42,52 @@ hkz_steamcmd_install() {
   mkdir -p /mnt/server/steamcmd
   rm -f steamcmd.tar.gz
 
-  hkz_msg "Downloading SteamCMD (GitHub mirror)..."
   if ! hkz_curl -o steamcmd.tar.gz https://github.com/hakyzmain/steamcmd/releases/download/v1/steamcmd_linux.tar.gz; then
-    hkz_msg "Mirror failed, downloading from Valve CDN..."
+    hkz_msg "Mirror failed, using Valve CDN"
     hkz_curl -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
   fi
+  [ -s steamcmd.tar.gz ] || { hkz_err "steamcmd.tar.gz empty"; exit 1; }
 
-  if [ ! -s steamcmd.tar.gz ]; then
-    hkz_err "steamcmd.tar.gz empty or missing"
-    exit 1
-  fi
-  hkz_msg "Downloaded steamcmd.tar.gz ($(wc -c < steamcmd.tar.gz) bytes)"
-
-  hkz_msg "Extracting SteamCMD..."
   tar -xzf steamcmd.tar.gz -C /mnt/server/steamcmd
   rm -f steamcmd.tar.gz
   cd /mnt/server/steamcmd
-  [ -x ./steamcmd.sh ] || { hkz_err "steamcmd.sh missing after extract"; exit 1; }
+  [ -x ./steamcmd.sh ] || { hkz_err "steamcmd.sh missing"; exit 1; }
 
   chown -R root:root /mnt/server 2>/dev/null || true
   export HOME=/mnt/server
 
-  hkz_step "SteamCMD app_update ${SRCDS_APPID} (this takes a while)"
+  hkz_step "SteamCMD app_update ${SRCDS_APPID}"
   if [ "${BETA_TAG:-none}" = "none" ]; then
     ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" validate +quit
   else
     ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" -beta "${BETA_TAG}" validate +quit
   fi
-  hkz_msg "SteamCMD finished"
 }
 
 hkz_write_start_sh() {
   hkz_step "Writing start.sh"
   mkdir -p /mnt/server/.egg
-  rm -f /mnt/server/.egg/start.sh
-  touch /mnt/server/.egg/start.sh
-  chmod +x /mnt/server/.egg/start.sh
+  cat >/mnt/server/.egg/start.sh <<'EOF'
+#!/bin/bash
+printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 9.9.9.9\n' >/etc/resolv.conf 2>/dev/null || true
+EOF
 
   if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
     cat >>/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
 ./.egg/DIBot/DiscordIntegration.Bot > /dev/null &
 ./LocalAdmin ${SERVER_PORT}
 EOF
-    hkz_msg "start.sh: LocalAdmin + Discord Integration bot"
-
   elif [ "${INSTALL_SCPBOT:-false}" = "true" ]; then
     cat >>/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
 ./.egg/SCPDBot/scpdiscord &
 ./LocalAdmin ${SERVER_PORT}
 EOF
-    hkz_msg "start.sh: LocalAdmin + SCPDiscord bot"
-
   else
     cat >>/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
 ./LocalAdmin ${SERVER_PORT}
 EOF
-    hkz_msg "start.sh: LocalAdmin only"
   fi
+  chmod +x /mnt/server/.egg/start.sh
 }
 
 hkz_install_dibot() {
