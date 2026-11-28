@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.4"
+HKZ_EGG_VERSION="1.1.5"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.4                 ║
+  ║              HkzSCPSLEGG  v1.1.5                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -67,23 +67,21 @@ hkz_steamcmd_install() {
 hkz_write_start_sh() {
   hkz_step "Writing start.sh"
   mkdir -p /mnt/server/.egg
-  cat >/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
-printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 9.9.9.9\n' >/etc/resolv.conf 2>/dev/null || true
-EOF
-
   if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
-    cat >>/mnt/server/.egg/start.sh <<'EOF'
+    cat >/mnt/server/.egg/start.sh <<'EOF'
+#!/bin/bash
 ./.egg/DIBot/DiscordIntegration.Bot > /dev/null &
 ./LocalAdmin ${SERVER_PORT}
 EOF
   elif [ "${INSTALL_SCPBOT:-false}" = "true" ]; then
-    cat >>/mnt/server/.egg/start.sh <<'EOF'
+    cat >/mnt/server/.egg/start.sh <<'EOF'
+#!/bin/bash
 ./.egg/SCPDBot/scpdiscord &
 ./LocalAdmin ${SERVER_PORT}
 EOF
   else
-    cat >>/mnt/server/.egg/start.sh <<'EOF'
+    cat >/mnt/server/.egg/start.sh <<'EOF'
+#!/bin/bash
 ./LocalAdmin ${SERVER_PORT}
 EOF
   fi
