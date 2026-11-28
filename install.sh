@@ -3,14 +3,38 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.0"
+HKZ_EGG_VERSION="1.1.1"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
 hkz_err() { echo "[${HKZ_EGG_NAME}] ERROR: $*" >&2; }
 
 hkz_curl() {
-  curl -fsSL --retry 3 --retry-delay 2 "$@"
+  curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 "$@"
+}
+
+# Wings install containers often get Docker stub DNS (127.0.0.11) that fails;
+# bypass and talk to public resolvers directly for the install lifetime.
+hkz_fix_dns() {
+  hkz_step "Fixing container DNS"
+  if [ -f /etc/resolv.conf ]; then
+    hkz_msg "resolv.conf before:"
+    cat /etc/resolv.conf 2>/dev/null || true
+  fi
+  cat >/etc/resolv.conf <<'EOF'
+nameserver 1.1.1.1
+nameserver 8.8.8.8
+nameserver 9.9.9.9
+options timeout:2 attempts:3
+EOF
+  hkz_msg "resolv.conf after: 1.1.1.1 8.8.8.8 9.9.9.9"
+  if getent hosts github.com >/dev/null 2>&1; then
+    hkz_msg "DNS check: github.com OK"
+  elif curl -fsS --connect-timeout 10 -o /dev/null -w '' https://github.com 2>/dev/null; then
+    hkz_msg "DNS check: github.com OK (curl)"
+  else
+    hkz_err "DNS still broken after rewrite — host/Wings network issue"
+  fi
 }
 
 hkz_banner() {
@@ -18,7 +42,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.0                 ║
+  ║              HkzSCPSLEGG  v1.1.1                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -239,6 +263,7 @@ hkz_fix_permissions() {
 }
 
 hkz_banner
+hkz_fix_dns
 
 cd /mnt/server 2>/dev/null || true
 hkz_steamcmd_install
