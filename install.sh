@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.5"
+HKZ_EGG_VERSION="1.1.7"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.5                 ║
+  ║              HkzSCPSLEGG  v1.1.7                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -34,6 +34,19 @@ hkz_banner() {
 
 EOF
   hkz_msg "v${HKZ_EGG_VERSION} | ${HKZ_EGG_AUTHOR}"
+}
+
+hkz_report_branch() {
+  local manifest="/mnt/server/steamapps/appmanifest_${SRCDS_APPID}.acf"
+  local branch=""
+  if [ -f "$manifest" ]; then
+    branch=$(grep -i -m1 '"betakey"' "$manifest" | sed 's/.*"\([^"]*\)"[[:space:]]*$/\1/')
+  fi
+  if [ -n "$branch" ]; then
+    hkz_msg "SteamCMD branch: ${branch}"
+  else
+    hkz_msg "SteamCMD branch: public"
+  fi
 }
 
 hkz_steamcmd_install() {
@@ -56,12 +69,20 @@ hkz_steamcmd_install() {
   chown -R root:root /mnt/server 2>/dev/null || true
   export HOME=/mnt/server
 
-  hkz_step "SteamCMD app_update ${SRCDS_APPID}"
-  if [ "${BETA_TAG:-none}" = "none" ]; then
+  local beta_tag="${BETA_TAG:-none}"
+  case "$beta_tag" in
+    none|"") beta_tag="" ;;
+    beta|publicbeta|public_beta) beta_tag="public-beta" ;;
+  esac
+
+  if [ -z "$beta_tag" ]; then
+    hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: public)"
     ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" validate +quit
   else
-    ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" -beta "${BETA_TAG}" validate +quit
+    hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: ${beta_tag})"
+    ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" -beta "${beta_tag}" validate +quit
   fi
+  hkz_report_branch
 }
 
 hkz_write_start_sh() {
