@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.7"
+HKZ_EGG_VERSION="1.1.8"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.7                 ║
+  ║              HkzSCPSLEGG  v1.1.8                 ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -75,13 +75,24 @@ hkz_steamcmd_install() {
     beta|publicbeta|public_beta) beta_tag="public-beta" ;;
   esac
 
-  if [ -z "$beta_tag" ]; then
-    hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: public)"
-    ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" validate +quit
-  else
-    hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: ${beta_tag})"
-    ./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}" -beta "${beta_tag}" validate +quit
+  hkz_step "SteamCMD self-update"
+  ./steamcmd.sh +login anonymous +quit || true
+
+  local update_args=(+force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}")
+  if [ -n "$beta_tag" ]; then
+    update_args+=(-beta "${beta_tag}")
   fi
+  update_args+=(validate +quit)
+
+  hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: ${beta_tag:-public})"
+  ./steamcmd.sh "${update_args[@]}"
+
+  if [ ! -f /mnt/server/LocalAdmin ]; then
+    hkz_msg "Game files missing, retrying app_update"
+    ./steamcmd.sh "${update_args[@]}"
+  fi
+  [ -f /mnt/server/LocalAdmin ] || { hkz_err "Game files were not downloaded"; exit 1; }
+
   hkz_report_branch
 }
 
