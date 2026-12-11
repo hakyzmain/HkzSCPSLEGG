@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.9"
+HKZ_EGG_VERSION="1.1.10"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.9                 ║
+  ║              HkzSCPSLEGG  v1.1.10                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -102,21 +102,21 @@ hkz_write_start_sh() {
   if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
     cat >/mnt/server/.egg/start.sh <<'EOF'
 #!/bin/bash
-chmod +x ./LocalAdmin 2>/dev/null || true
+chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
 ./.egg/DIBot/DiscordIntegration.Bot > /dev/null &
 ./LocalAdmin ${SERVER_PORT}
 EOF
   elif [ "${INSTALL_SCPBOT:-false}" = "true" ]; then
     cat >/mnt/server/.egg/start.sh <<'EOF'
 #!/bin/bash
-chmod +x ./LocalAdmin 2>/dev/null || true
+chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
 ./.egg/SCPDBot/scpdiscord &
 ./LocalAdmin ${SERVER_PORT}
 EOF
   else
     cat >/mnt/server/.egg/start.sh <<'EOF'
 #!/bin/bash
-chmod +x ./LocalAdmin 2>/dev/null || true
+chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
 ./LocalAdmin ${SERVER_PORT}
 EOF
   fi
@@ -274,7 +274,7 @@ hkz_install_custom_plugins() {
 hkz_fix_permissions() {
   hkz_step "Fixing file ownership for Pterodactyl (uid 998)"
   chown -R 998:998 /mnt/server
-  chmod +x /mnt/server/LocalAdmin 2>/dev/null || true
+  chmod +x /mnt/server/LocalAdmin /mnt/server/SCPSL.x86_64 2>/dev/null || true
   chmod -R u+rwX,g+rwX /mnt/server/.config 2>/dev/null || true
 }
 
