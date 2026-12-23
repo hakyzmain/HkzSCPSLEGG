@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.11"
+HKZ_EGG_VERSION="1.1.12"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.11                ║
+  ║              HkzSCPSLEGG  v1.1.12                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -38,15 +38,23 @@ EOF
 
 hkz_update_game() {
   local root="$1" branch="${BETA_TAG:-none}" app="${SRCDS_APPID:-996560}"
-  local manifest="$root/steamapps/appmanifest_$app.acf" actual
-  [[ "$branch" == none ]] && branch=public
+  local manifest="$root/steamapps/appmanifest_$app.acf" actual current
+  branch="${branch//[[:space:]]/}"
+  case "${branch,,}" in
+    none|"") branch=public ;;
+  esac
   if [[ ! "$branch" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$ || ! "$app" =~ ^[0-9]+$ ]]; then
     hkz_err "Invalid Steam branch or app ID"
     return 1
   fi
   shift
+  current=$(awk -F'"' 'tolower($2) == "betakey" {print $4; exit}' "$manifest" 2>/dev/null) || current=""
+  current=${current:-public}
+  if [[ -f "$manifest" && "$current" != "$branch" ]]; then
+    rm -f "$manifest"
+  fi
   hkz_step "SteamCMD app_update $app (branch: $branch)"
-  "$root/steamcmd/steamcmd.sh" +force_install_dir "$root" +login anonymous "+app_update $app -beta $branch${1:+ $1}" +quit || return 1
+  "$root/steamcmd/steamcmd.sh" +force_install_dir "$root" +login anonymous +app_update "$app" -beta "$branch" "$@" +quit || return 1
   if [[ ! -s "$manifest" || ! -s "$root/LocalAdmin" || ! -s "$root/SCPSL.x86_64" ]]; then
     hkz_err "Missing manifest or game files"
     return 1
