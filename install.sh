@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.10"
+HKZ_EGG_VERSION="1.1.11"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.10                ║
+  ║              HkzSCPSLEGG  v1.1.11                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -36,17 +36,28 @@ EOF
   hkz_msg "v${HKZ_EGG_VERSION} | ${HKZ_EGG_AUTHOR}"
 }
 
-hkz_report_branch() {
-  local manifest="/mnt/server/steamapps/appmanifest_${SRCDS_APPID}.acf"
-  local branch=""
-  if [ -f "$manifest" ]; then
-    branch=$(grep -i -m1 '"betakey"' "$manifest" | sed 's/.*"\([^"]*\)"[[:space:]]*$/\1/')
+hkz_update_game() {
+  local root="$1" branch="${BETA_TAG:-none}" app="${SRCDS_APPID:-996560}"
+  local manifest="$root/steamapps/appmanifest_$app.acf" actual
+  [[ "$branch" == none ]] && branch=public
+  if [[ ! "$branch" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$ || ! "$app" =~ ^[0-9]+$ ]]; then
+    hkz_err "Invalid Steam branch or app ID"
+    return 1
   fi
-  if [ -n "$branch" ]; then
-    hkz_msg "SteamCMD branch: ${branch}"
-  else
-    hkz_msg "SteamCMD branch: public"
+  shift
+  hkz_step "SteamCMD app_update $app (branch: $branch)"
+  "$root/steamcmd/steamcmd.sh" +force_install_dir "$root" +login anonymous "+app_update $app -beta $branch${1:+ $1}" +quit || return 1
+  if [[ ! -s "$manifest" || ! -s "$root/LocalAdmin" || ! -s "$root/SCPSL.x86_64" ]]; then
+    hkz_err "Missing manifest or game files"
+    return 1
   fi
+  actual=$(awk -F'"' 'tolower($2) == "betakey" {print $4; exit}' "$manifest") || return 1
+  actual=${actual:-public}
+  if [[ "$actual" != "$branch" ]]; then
+    hkz_err "Requested $branch, installed $actual"
+    return 1
+  fi
+  hkz_msg "SteamCMD branch: $actual"
 }
 
 hkz_steamcmd_install() {
@@ -69,57 +80,27 @@ hkz_steamcmd_install() {
   chown -R root:root /mnt/server 2>/dev/null || true
   export HOME=/mnt/server
 
-  local beta_tag="${BETA_TAG:-none}"
-  case "$beta_tag" in
-    none|"") beta_tag="" ;;
-    beta|publicbeta|public_beta) beta_tag="public-beta" ;;
-  esac
-
   hkz_step "SteamCMD self-update"
   ./steamcmd.sh +login anonymous +quit || true
-
-  local update_args=(+force_install_dir /mnt/server +login anonymous +app_update "${SRCDS_APPID}")
-  if [ -n "$beta_tag" ]; then
-    update_args+=(-beta "${beta_tag}")
-  fi
-  update_args+=(validate +quit)
-
-  hkz_step "SteamCMD app_update ${SRCDS_APPID} (branch: ${beta_tag:-public})"
-  ./steamcmd.sh "${update_args[@]}"
-
-  if [ ! -f /mnt/server/LocalAdmin ]; then
-    hkz_msg "Game files missing, retrying app_update"
-    ./steamcmd.sh "${update_args[@]}"
-  fi
-  [ -f /mnt/server/LocalAdmin ] || { hkz_err "Game files were not downloaded"; exit 1; }
-
-  hkz_report_branch
+  hkz_update_game /mnt/server validate
 }
 
 hkz_write_start_sh() {
   hkz_step "Writing start.sh"
   mkdir -p /mnt/server/.egg
-  if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
-    cat >/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
-chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
-./.egg/DIBot/DiscordIntegration.Bot > /dev/null &
-./LocalAdmin ${SERVER_PORT}
-EOF
-  elif [ "${INSTALL_SCPBOT:-false}" = "true" ]; then
-    cat >/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
-chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
-./.egg/SCPDBot/scpdiscord &
-./LocalAdmin ${SERVER_PORT}
-EOF
-  else
-    cat >/mnt/server/.egg/start.sh <<'EOF'
-#!/bin/bash
-chmod +x ./LocalAdmin ./SCPSL.x86_64 2>/dev/null || true
-./LocalAdmin ${SERVER_PORT}
-EOF
-  fi
+  {
+    echo '#!/bin/bash'
+    declare -f hkz_msg hkz_step hkz_err hkz_update_game
+    echo 'HKZ_EGG_NAME=HkzSCPSLEGG'
+    echo 'hkz_update_game "$PWD" || exit 1'
+    echo 'chmod +x ./LocalAdmin ./SCPSL.x86_64 || exit 1'
+    if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
+      echo './.egg/DIBot/DiscordIntegration.Bot > /dev/null &'
+    elif [ "${INSTALL_SCPBOT:-false}" = "true" ]; then
+      echo './.egg/SCPDBot/scpdiscord &'
+    fi
+    echo 'exec ./LocalAdmin "${SERVER_PORT}"'
+  } >/mnt/server/.egg/start.sh
   chmod +x /mnt/server/.egg/start.sh
 }
 
