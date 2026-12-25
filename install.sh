@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.12"
+HKZ_EGG_VERSION="1.1.13"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.12                ║
+  ║              HkzSCPSLEGG  v1.1.13                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -98,9 +98,6 @@ hkz_write_start_sh() {
   mkdir -p /mnt/server/.egg
   {
     echo '#!/bin/bash'
-    declare -f hkz_msg hkz_step hkz_err hkz_update_game
-    echo 'HKZ_EGG_NAME=HkzSCPSLEGG'
-    echo 'hkz_update_game "$PWD" || exit 1'
     echo 'chmod +x ./LocalAdmin ./SCPSL.x86_64 || exit 1'
     if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
       echo './.egg/DIBot/DiscordIntegration.Bot > /dev/null &'
