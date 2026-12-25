@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.14"
+HKZ_EGG_VERSION="1.1.15"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.14                ║
+  ║              HkzSCPSLEGG  v1.1.15                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -96,18 +96,18 @@ hkz_steamcmd_install() {
 hkz_check_version() {
   local version="${HKZ_EGG_VERSION:-unknown}" latest
   if ! command -v curl >/dev/null 2>&1; then
-    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — проверка недоступна"
+    echo "Не удалось проверить версию, остаемся на текущей (попробуйте позже перепроверить версию)!"
     return 0
   fi
   latest=$(curl -fsSL --connect-timeout 3 --max-time 5 https://raw.githubusercontent.com/hakyzmain/HkzSCPSLEGG/main/install.sh 2>/dev/null | sed -n 's/^HKZ_EGG_VERSION="\([^"]*\)".*/\1/p' | head -n1) || latest=""
   if [ -z "$latest" ]; then
-    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — не удалось проверить"
+    echo "Не удалось проверить версию, остаемся на текущей (попробуйте позже перепроверить версию)!"
     return 0
   fi
   if [ "$latest" = "$version" ] || [ "$(printf '%s\n' "$version" "$latest" | sort -V | tail -n1)" = "$version" ]; then
-    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — самая новая"
+    echo "Версия v${version} самая новая, делать ничего не нужно."
   else
-    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — старая, на GitHub уже v${latest}"
+    echo "Вышла более новая версия яйца! v${latest} (https://github.com/hakyzmain/HkzSCPSLEGG)"
   fi
 }
 
