@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.13"
+HKZ_EGG_VERSION="1.1.14"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -25,7 +25,7 @@ hkz_banner() {
 
   ╔══════════════════════════════════════════════════╗
   ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.13                ║
+  ║              HkzSCPSLEGG  v1.1.14                ║
   ║                                                  ║
   ║        SCP: Secret Laboratory + EXILED           ║
   ║              Pterodactyl · hakyz                 ║
@@ -93,11 +93,32 @@ hkz_steamcmd_install() {
   hkz_update_game /mnt/server validate
 }
 
+hkz_check_version() {
+  local version="${HKZ_EGG_VERSION:-unknown}" latest
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — проверка недоступна"
+    return 0
+  fi
+  latest=$(curl -fsSL --connect-timeout 3 --max-time 5 https://raw.githubusercontent.com/hakyzmain/HkzSCPSLEGG/main/install.sh 2>/dev/null | sed -n 's/^HKZ_EGG_VERSION="\([^"]*\)".*/\1/p' | head -n1) || latest=""
+  if [ -z "$latest" ]; then
+    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — не удалось проверить"
+    return 0
+  fi
+  if [ "$latest" = "$version" ] || [ "$(printf '%s\n' "$version" "$latest" | sort -V | tail -n1)" = "$version" ]; then
+    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — самая новая"
+  else
+    echo "[${HKZ_EGG_NAME:-HkzSCPSLEGG}] Версия яйца: v${version} — старая, на GitHub уже v${latest}"
+  fi
+}
+
 hkz_write_start_sh() {
   hkz_step "Writing start.sh"
   mkdir -p /mnt/server/.egg
   {
     echo '#!/bin/bash'
+    echo "HKZ_EGG_VERSION=\"${HKZ_EGG_VERSION}\""
+    declare -f hkz_check_version
+    echo 'hkz_check_version'
     echo 'chmod +x ./LocalAdmin ./SCPSL.x86_64 || exit 1'
     if [ "${INSTALL_DIBOT:-false}" = "true" ]; then
       echo './.egg/DIBot/DiscordIntegration.Bot > /dev/null &'
@@ -265,6 +286,7 @@ hkz_fix_permissions() {
 }
 
 hkz_banner
+hkz_check_version
 hkz_fix_dns
 
 cd /mnt/server 2>/dev/null || true
