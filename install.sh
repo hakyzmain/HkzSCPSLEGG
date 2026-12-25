@@ -3,7 +3,7 @@ set -e
 
 HKZ_EGG_NAME="HkzSCPSLEGG"
 HKZ_EGG_AUTHOR="hakyz"
-HKZ_EGG_VERSION="1.1.15"
+HKZ_EGG_VERSION="1.1.16"
 
 hkz_msg() { echo "[${HKZ_EGG_NAME}] $*"; }
 hkz_step() { echo "[${HKZ_EGG_NAME}] >> $*"; }
@@ -21,19 +21,15 @@ hkz_fix_dns() {
 }
 
 hkz_banner() {
-  cat <<'EOF'
+  cat <<'BANNER'
 
-  ╔══════════════════════════════════════════════════╗
-  ║                                                  ║
-  ║              HkzSCPSLEGG  v1.1.15                ║
-  ║                                                  ║
-  ║        SCP: Secret Laboratory + EXILED           ║
-  ║              Pterodactyl · hakyz                 ║
-  ║                                                  ║
-  ╚══════════════════════════════════════════════════╝
-
-EOF
-  hkz_msg "v${HKZ_EGG_VERSION} | ${HKZ_EGG_AUTHOR}"
+ _   _ _  __ _________   ____ ____  ____  _     _____ ____  ____        _____ 
+| | | | |/ /|__  / ___| / ___|  _ \/ ___|| |   | ____/ ___|/ ___|     _|___ / 
+| |_| | ' /   / /\___ \| |   | |_) \___ \| |   |  _|| |  _| |  _     (_) |_ \ 
+|  _  | . \  / /_ ___) | |___|  __/ ___) | |___| |__| |_| | |_| |     _ ___) |
+|_| |_|_|\_\/____|____/ \____|_|   |____/|_____|_____\____|\____|    (_)____/ 
+BANNER
+  echo "by hakyz, v${HKZ_EGG_VERSION}"
 }
 
 hkz_update_game() {
